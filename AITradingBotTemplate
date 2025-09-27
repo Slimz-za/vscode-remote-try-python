@@ -1,0 +1,36 @@
+    stats = analyze_equity(combined['total_equity'])
+    print('\nPortfolio stats:')
+    for k,v in stats.items():
+        if isinstance(v, float):
+            print(f"{k}: {v:.2f}")
+        else:
+            print(f"{k}: {v}")
+
+    # Plot
+    plt.figure(figsize=(12,6))
+    plt.plot(combined.index, combined['total_equity'], label='Portfolio Total')
+    for asset in ASSETS:
+        if asset in combined.columns:
+            plt.plot(combined.index, combined[asset], alpha=0.5, label=asset)
+    plt.legend()
+    plt.title('Portfolio Equity Curve (DCA + AI Signals)')
+    plt.xlabel('Date')
+    plt.ylabel('Equity (R)')
+    plt.grid(True)
+    plt.tight_layout()
+    plt.show()
+
+    return asset_models, equity_dfs, combined, stats
+
+# ------------------------- CLI -------------------------
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--usebinance', type=lambda x: x.lower() in ['true','1','t','y','yes'], default=True)
+    parser.add_argument('--start', type=str, default='2021-01-01')
+    parser.add_argument('--end', type=str, default=None)
+    args = parser.parse_args()
+
+    print('Starting crypto multi-asset pipeline...')
+    models, equity_dfs, combined, stats = pipeline(use_binance=args.usebinance, start=args.start, end=args.end)
+    print('\nDone. Review plots and stats; tune PROB_THRESHOLD, STOPLOSS_PCT, TAKEPROFIT_PCT for your risk appetite.')
