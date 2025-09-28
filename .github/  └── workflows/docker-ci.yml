@@ -1,0 +1,43 @@
+name: Docker Flask CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout repo
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Set up Docker
+      - name: Build Docker image
+        run: docker build -t flaskapp .
+
+      # Run container in background
+      - name: Run container
+        run: docker run -d -p 9000:9000 --name flaskapp flaskapp
+
+      # Wait for app to start
+      - name: Wait for Flask startup
+        run: sleep 10
+
+      # Test endpoint
+      - name: Test HTTP response
+        run: |
+          STATUS=$(curl -s -o response.txt -w "%{http_code}" http://localhost:9000)
+          echo "Status Code: $STATUS"
+          cat response.txt
+          if [ "$STATUS" -ne 200 ]; then
+            echo "❌ Flask app did not respond correctly"
+            exit 1
+          fi
+
+      # Cleanup
+      - name: Stop container
+        run: docker stop flaskapp && docker rm flaskapp
